@@ -18,7 +18,6 @@ import java.util.UUID;
 public abstract class Usuario {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
 
     @Column(nullable=false)

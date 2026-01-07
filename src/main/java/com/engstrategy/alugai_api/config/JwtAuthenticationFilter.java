@@ -1,12 +1,10 @@
 package com.engstrategy.alugai_api.config;
 
-import com.engstrategy.alugai_api.exceptions.GlobalExceptionHandler;
 import com.engstrategy.alugai_api.exceptions.InvalidTokenException;
 import com.engstrategy.alugai_api.jwt.CustomUserDetails;
-import com.engstrategy.alugai_api.jwt.JwtService;
-import com.engstrategy.alugai_api.model.Usuario;
 import com.engstrategy.alugai_api.model.enums.Role;
-import com.engstrategy.alugai_api.service.impl.UserServiceImpl;
+import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.auth.FirebaseToken;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -26,9 +24,6 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
-    private final JwtService jwtService;
-    private final UserServiceImpl userServiceImpl;
-
     @Override
     protected void doFilterInternal(HttpServletRequest request,
                                     HttpServletResponse response,
@@ -43,29 +38,32 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
         try {
             String token = authHeader.substring(7);
-            Role role = jwtService.getRoleFromToken(token);
-            UUID userId = jwtService.getUserIdFromToken(token);
 
-            if (userId != null && SecurityContextHolder.getContext().getAuthentication() == null) {
-                Usuario usuario = userServiceImpl.findUserById(userId, role);
+            FirebaseToken decodedToken = FirebaseAuth.getInstance().verifyIdToken(token);
 
-                if (usuario != null) {
-                    CustomUserDetails userDetails = new CustomUserDetails(
-                            usuario.getEmail(),
-                            usuario.getId(),
-                            Collections.singletonList(new SimpleGrantedAuthority("ROLE_" + usuario.getRole().name())),
-                            usuario.isAtivo(),
-                            usuario.getSenha(),
-                            usuario.getRole()
-                    );
+            String roleStr = (String) decodedToken.getClaims().get("role");
+            String userIdStr = (String) decodedToken.getClaims().get("userId");
 
-                    UsernamePasswordAuthenticationToken authToken =
-                            new UsernamePasswordAuthenticationToken(userDetails, null, userDetails.getAuthorities());
-                    SecurityContextHolder.getContext().setAuthentication(authToken);
-                }
+            if (roleStr != null && userIdStr != null) {
+                Role role = Role.valueOf(roleStr);
+                UUID userId = UUID.fromString(userIdStr);
+
+                CustomUserDetails userDetails = new CustomUserDetails(
+                    decodedToken.getEmail(),
+                    userId,
+                    Collections.singletonList(new SimpleGrantedAuthority("ROLE_" + role.name())),
+                    true,
+                    null,
+                    role
+                );
+
+                UsernamePasswordAuthenticationToken authToken =
+                    new UsernamePasswordAuthenticationToken(userDetails, null, userDetails.getAuthorities());
+                SecurityContextHolder.getContext().setAuthentication(authToken);
             }
+
         } catch (Exception e) {
-            throw new InvalidTokenException("Token inválido ou expirado.");
+            throw new InvalidTokenException("Token Firebase inválido ou expirado.");
         }
 
         filterChain.doFilter(request, response);

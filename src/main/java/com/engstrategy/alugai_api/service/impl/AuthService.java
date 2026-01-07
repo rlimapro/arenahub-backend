@@ -24,51 +24,6 @@ import java.util.UUID;
 public class AuthService {
 
     private final UserService userService;
-    private final JwtService jwtService;
-    private final AuthenticationManager authenticationManager;
-
-    public AuthResponse authenticate(LoginRequest loginRequest) {
-        try {
-            // Delega a autenticação para o Spring Security
-            authenticationManager.authenticate(
-                    new UsernamePasswordAuthenticationToken(
-                            loginRequest.getEmail(),
-                            loginRequest.getPassword()
-                    )
-            );
-        } catch (AuthenticationException e) {
-            throw new InvalidCredentialsException("Email ou senha inválidos");
-        }
-
-        // Se a autenticação foi bem-sucedida, busca o usuário
-        Usuario usuario = userService.findUserByEmail(loginRequest.getEmail());
-
-        if (!usuario.isAtivo()) {
-            throw new EmailUnconfirmedException("Email não confirmado. Por favor, verifique sua caixa de entrada.");
-        }
-
-        String statusAssinatura = null;
-
-        if (usuario instanceof Arena arena) {
-            if (arena.getStatusAssinatura() != null) {
-                statusAssinatura = arena.getStatusAssinatura().name();
-            }
-        }
-
-        String token = jwtService.generateToken(usuario);
-
-        return AuthResponse.builder()
-                .accessToken(token)
-                .userId(usuario.getId())
-                .name(usuario.getNome())
-                .role(usuario.getRole().toString())
-                .expiresIn(jwtService.getExpirationInSeconds())
-                .imageUrl(usuario.getUrlFoto())
-                .statusAssinatura(statusAssinatura)
-                .cpfCnpj(usuario.getCpfCnpj())
-                .build();
-    }
-
 
     public AuthResponse findById(UUID userId, Role role) {
         Usuario usuario = userService.findUserById(userId, role);
@@ -80,22 +35,18 @@ public class AuthService {
 
     private AuthResponse buildAuthResponse(Usuario usuario) {
         String statusAssinatura = null;
-        if (usuario instanceof Arena arena) {
-            if (arena.getStatusAssinatura() != null) {
-                statusAssinatura = arena.getStatusAssinatura().name();
-            }
+        if (usuario instanceof Arena arena && arena.getStatusAssinatura() != null) {
+            statusAssinatura = arena.getStatusAssinatura().name();
         }
 
-        String token = jwtService.generateToken(usuario);
-
         return AuthResponse.builder()
-                .accessToken(token)
-                .userId(usuario.getId())
-                .name(usuario.getNome())
-                .role(usuario.getRole().toString())
-                .expiresIn(jwtService.getExpirationInSeconds())
-                .imageUrl(usuario.getUrlFoto())
-                .statusAssinatura(statusAssinatura)
-                .build();
+            .userId(usuario.getId())
+            .name(usuario.getNome())
+            .role(usuario.getRole().toString())
+            .imageUrl(usuario.getUrlFoto())
+            .statusAssinatura(statusAssinatura)
+            .cpfCnpj(usuario.getCpfCnpj())
+            .expiresIn(3600)
+            .build();
     }
 }
