@@ -7,12 +7,17 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.util.UUID;
+
 @Schema(description = "Dados para criação de um atleta")
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
 public class AtletaCreateDTO {
+
+    @Schema(description = "ID do atleta (UUID gerado pelo serviço de auth)", example = "1d7d4896-ee20-41cf-ad45-727115b02f14")
+    private UUID id;
 
     @Schema(description = "Nome do atleta", example = "João Silva", required = true)
     @NotBlank(message = "Nome é obrigatório")
@@ -33,6 +38,5 @@ public class AtletaCreateDTO {
     @NotBlank(message = "Senha é obrigatória")
     @Size(min = 8, message = "Senha deve ter no mínimo 8 caracteres")
     private String senha;
-
 }
 

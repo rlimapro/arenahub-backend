@@ -1,6 +1,5 @@
 package com.engstrategy.alugai_api.model;
 
-import jakarta.mail.MessagingException;
 import jakarta.persistence.Column;
 import jakarta.persistence.Embeddable;
 import lombok.*;
@@ -33,10 +32,8 @@ public class Endereco {
     @Column(length = 100)
     private String complemento;
 
-    @Column(nullable = false)
     private Double latitude;
 
-    @Column(nullable = false)
     private Double longitude;
 
     public String toStringFormatado() {

@@ -9,12 +9,17 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 import org.hibernate.validator.constraints.URL;
 
+import java.util.UUID;
+
 @Schema(description = "Dados para criação de uma arena")
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
 public class ArenaCreateDTO {
+
+    @Schema(description = "ID do atleta (UUID gerado pelo serviço de auth)", example = "1d7d4896-ee20-41cf-ad45-727115b02f14")
+    private UUID id;
 
     @Schema(description = "Nome da arena", example = "Arena Sports Center", required = true)
     @NotBlank(message = "Nome é obrigatório")
@@ -62,5 +67,4 @@ public class ArenaCreateDTO {
     @Schema(description = "URL da foto da arena", example = "https://exemplo.com/foto.jpg")
     @URL(message = "URL da foto deve ser válida")
     private String urlFoto;
-
 }
